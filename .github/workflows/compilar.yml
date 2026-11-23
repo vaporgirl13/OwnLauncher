@@ -1,0 +1,38 @@
+name: Compilar APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Descomprimir
+        run: |
+          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          echo "Usando: $ZIP"
+          unzip -q "$ZIP" -d proyecto
+      - name: Compilar
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+        run: |
+          RAIZ=$(dirname "$(find proyecto -name build.sh | head -n 1)")
+          echo "Raiz del proyecto: $RAIZ"
+          cd "$RAIZ"
+          if [ -n "$TMDB_KEY" ]; then
+            sed -i "s|^tmdb_key=.*|tmdb_key=$TMDB_KEY|" config.properties
+            echo "Clave de TMDB tomada del secreto"
+          fi
+          chmod +x build.sh
+          ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: proyecto/**/FreeMyTV.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clave-de-firma-guardala
+          path: proyecto/**/ezpartaco.keystore
