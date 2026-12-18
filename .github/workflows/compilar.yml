@@ -10,6 +10,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Guardar descargas entre ejecuciones (libVLC y Kotlin)
+        uses: actions/cache@v4
+        with:
+          path: ~/libs-cache
+          key: libs-libvlc-3.7.6-kotlin-2.2.10
       - name: Descomprimir
         run: |
           ZIP=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
@@ -22,12 +27,15 @@ jobs:
           RAIZ=$(dirname "$(find proyecto -name build.sh | head -n 1)")
           echo "Raiz del proyecto: $RAIZ"
           cd "$RAIZ"
+          mkdir -p libs ~/libs-cache
+          cp -n ~/libs-cache/*.aar ~/libs-cache/*.jar libs/ 2>/dev/null || true
           if [ -n "$TMDB_KEY" ]; then
             sed -i "s|^tmdb_key=.*|tmdb_key=$TMDB_KEY|" config.properties
             echo "Clave de TMDB tomada del secreto"
           fi
           chmod +x build.sh
           ./build.sh
+          cp -n libs/*.aar libs/*.jar ~/libs-cache/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: apk
